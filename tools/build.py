@@ -3,7 +3,8 @@
 Оригинальные файлы берутся из original/, результат пишется в build/:
 
 1. resources.assets
-   - новый TextAsset "ru" с русским JSON (английский не трогается);
+   - TextAsset "ru" с русским JSON (в новой версии игры он уже есть в ресурсах,
+     но не показан в списке языков; английский не трогается);
    - в TMP Settings добавляется глобальный fallback-шрифт
      "LiberationSans SDF - Fallback" (динамический, с кириллицей) для шрифтов,
      в исходных TTF которых нет кириллицы.
@@ -18,7 +19,6 @@
    (номер 0 — язык по умолчанию для новых игроков; сдвиг номеров остальных
    языков учитывает установщик).
 """
-import copy
 import json
 import os
 import re
@@ -37,16 +37,16 @@ LANGUAGE_NAME = "Русский"
 TEXT_ASSET_NAME = "ru"
 
 # PPtr из resources.assets на "LiberationSans SDF - Fallback":
-# file 2 (sharedassets0.assets), pathID 8127
-FALLBACK_PPTR = struct.pack("<iq", 2, 8127)
-# В TMP Settings список m_fallbackFontAssets лежит сразу после двух bool
-# (m_autoSizeTextContainer, m_IsTextObjectScaleStatic), за ним m_matchMaterialPreset.
+# file 2 (sharedassets0.assets), pathID 8891
+FALLBACK_PPTR = struct.pack("<iq", 2, 8891)
+# В TMP Settings список m_fallbackFontAssets начинается на 0xAC: int32 count,
+# затем count x PPtr (int32 fileID + int64 pathID), за ним m_matchMaterialPreset.
 TMP_SETTINGS_FALLBACK_OFFSET = 0xAC
 
 # OnSettingsChanged: `mov rbx, [rip+X]` (X -> литерал "en") -> `mov rbx, rdi; nop4`
 # (rdi = название языка, которое вернул SettingsManager.GetAlternative("language"))
-DLL_PATCH_OFFSET = 0x70B6B7
-DLL_PATCH_OLD = bytes.fromhex("488b1d3a44fc03")
+DLL_PATCH_OFFSET = 0x75505F
+DLL_PATCH_OLD = bytes.fromhex("488b1d0a20ff03")
 DLL_PATCH_NEW = bytes.fromhex("488bdf0f1f4000")
 
 PLACEHOLDER_RE = re.compile(r"\{[^}]*\}|<[^>]+>|\[[^\]]+\]")
@@ -91,9 +91,15 @@ def translate_tree(node, ru, prefix, stats):
 def patch_tmp_settings(raw):
     off = TMP_SETTINGS_FALLBACK_OFFSET
     count = struct.unpack_from("<i", raw, off)[0]
-    # m_matchMaterialPreset (bool=1) сразу за пустым списком — проверка, что смещение верное
-    if count == 0 and struct.unpack_from("<i", raw, off + 4)[0] == 1:
-        return raw[:off] + struct.pack("<i", 1) + FALLBACK_PPTR + raw[off + 4:]
+    # m_matchMaterialPreset (bool=1) сразу за списком — проверка, что смещение верное
+    entries_off = off + 4
+    end_off = entries_off + count * len(FALLBACK_PPTR)
+    if 0 <= count < 16 and end_off + 4 <= len(raw) and struct.unpack_from("<i", raw, end_off)[0] == 1:
+        entries = [raw[i:i + len(FALLBACK_PPTR)] for i in range(entries_off, end_off, len(FALLBACK_PPTR))]
+        if FALLBACK_PPTR in entries:
+            return raw
+        return (raw[:off] + struct.pack("<i", count + 1) + raw[entries_off:end_off]
+                + FALLBACK_PPTR + raw[end_off:])
     sys.exit(f"TMP Settings: неожиданная структура (count={count}), патч не применён")
 
 
@@ -109,26 +115,22 @@ def build_resources(ru_json):
     for obj in sf.objects.values():
         if obj.type.name == "TextAsset":
             name = obj.read().m_Name
+            # Игра уже содержит TextAsset 'ru' (не показан в списке языков) —
+            # заменяем его содержимое на наш перевод вместо создания нового.
             if name == TEXT_ASSET_NAME:
-                sys.exit(f"TextAsset '{TEXT_ASSET_NAME}' уже есть в оригинале")
-            if name == "en":
                 template = obj
         elif obj.type.name == "MonoBehaviour" and obj.read(check_read=False).m_Name == "TMP Settings":
             tmp = obj
     if not template or not tmp:
-        sys.exit("В resources.assets не найдены TextAsset 'en' или TMP Settings")
+        sys.exit("В resources.assets не найдены TextAsset 'ru' или TMP Settings")
 
-    new = copy.copy(template)
-    new.path_id = max(sf.objects) + 1
-    sf.objects[new.path_id] = new
-    data = new.read()
-    data.m_Name = TEXT_ASSET_NAME
+    data = template.read()
     data.m_Script = ru_json
     data.save()
 
     tmp.set_raw_data(patch_tmp_settings(tmp.get_raw_data()))
     save_env(env, "resources.assets")
-    return new.path_id
+    return template.path_id
 
 
 def build_globalgamemanagers(path_id):

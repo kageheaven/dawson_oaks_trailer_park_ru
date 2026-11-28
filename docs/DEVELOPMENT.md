@@ -35,10 +35,10 @@ python tools/make_patch.py
 
 | Файл | Изменение |
 | --- | --- |
-| `Dawson Oaks Trailer Park_Data/resources.assets` | новый TextAsset `ru` (JSON с переводом); в TMP Settings добавлен глобальный fallback-шрифт с кириллицей |
+| `Dawson Oaks Trailer Park_Data/resources.assets` | TextAsset `ru` заменяется на наш JSON с переводом (в игре он уже есть, но скрыт из настроек); в TMP Settings добавлен глобальный fallback-шрифт с кириллицей |
 | `Dawson Oaks Trailer Park_Data/globalgamemanagers` | TextAsset зарегистрирован в Resources как `localization/Русский` |
 | `Dawson Oaks Trailer Park_Data/StreamingAssets/default_settings.json` | «Русский» добавлен первым в список языков (номер 0 — язык по умолчанию для новых игроков) |
-| `GameAssembly.dll` | 7 байт по смещению `0x70B6B7` (см. ниже) |
+| `GameAssembly.dll` | 7 байт по смещению `0x75505F` (см. ниже) |
 
 Установщик сохраняет оригиналы как `*.bak` и выставляет язык (при удалении — возвращает прежний язык по названию, т.к. номера языков сдвигаются) в
 `%USERPROFILE%\AppData\LocalLow\Striped Panda Studios\Dawson Oaks Trailer Park\settings.json`.
@@ -51,7 +51,7 @@ python tools/make_patch.py
 названий код по умолчанию `"en"`. Патч заменяет это значение по умолчанию на само название:
 
 ```text
-mov rbx, [rip+…]   ; "en"        48 8B 1D 3A 44 FC 03
+mov rbx, [rip+…]   ; "en"        48 8B 1D 0A 20 FF 03  (0x75505F)
 →
 mov rbx, rdi       ; название    48 8B DF
 nop                ;             0F 1F 40 00
@@ -65,7 +65,9 @@ nop                ;             0F 1F 40 00
 Почти все TMP-шрифты игры динамические, а их исходные TTF (Impact, Times, LiberationSans,
 Joystix, Bulletin) содержат кириллицу, поэтому русские буквы генерируются на лету тем же
 шрифтом. Для шрифтов без кириллицы (HandWrittenFont, Sample League, digital-7) в TMP Settings
-добавлен глобальный fallback «LiberationSans SDF - Fallback».
+добавлен глобальный fallback «LiberationSans SDF - Fallback» (sharedassets0.assets,
+pathID 8891). В новой версии список `m_fallbackFontAssets` уже содержит 2 шрифта,
+поэтому патч добавляет третий, не заменяя существующие.
 
 ## Обновление под новую версию игры
 
@@ -74,9 +76,14 @@ Joystix, Bulletin) содержат кириллицу, поэтому русс�
    [Cpp2IL](https://github.com/SamboyCoding/Cpp2IL) (`--output-as isil`), открыть метод
    `LocalizationManager.OnSettingsChanged`, найти загрузку литерала `"en"` перед `switch`.
    Обновить `DLL_PATCH_OFFSET` / `DLL_PATCH_OLD` в `tools/build.py`.
+   Для metadata v39 удобно использовать форк Il2CppDumper с поддержкой v39 —
+   он печатает RVA/Offset каждого метода в `dump.cs`; нужная инструкция —
+   первая загрузка `mov rbx, [rip+…]` после получения названия языка.
 3. Если изменились структуры TMP Settings или шрифтов, проверить `TMP_SETTINGS_FALLBACK_OFFSET`
    (`build.py` прервётся с ошибкой, если структура не совпадёт).
 4. Добавить перевод для новых ключей (`build.py` выводит их список как «без перевода»).
+   Готовый перевод новых ключей можно взять из TextAsset `ru` самой игры — он есть в
+   ресурсах, но не включён в список языков.
 5. `build.py` → `make_patch.py` → проверить в игре → закоммитить `patch/` и `translation/`.
 
 ## Формат .dpatch
