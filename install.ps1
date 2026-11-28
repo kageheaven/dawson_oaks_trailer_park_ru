@@ -1,9 +1,9 @@
 # Русификатор Dawson Oaks Trailer Park
 #
 # Установка одной командой (PowerShell):
-#   irm https://raw.githubusercontent.com/demon3t/dawson_oaks_trailer_park_ru/main/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/kageheaven/dawson_oaks_trailer_park_ru/main/install.ps1 | iex
 # Удаление:
-#   irm https://raw.githubusercontent.com/demon3t/dawson_oaks_trailer_park_ru/main/uninstall.ps1 | iex
+#   irm https://raw.githubusercontent.com/kageheaven/dawson_oaks_trailer_park_ru/main/uninstall.ps1 | iex
 #
 # Запущенный из папки репозитория (install.bat) скрипт берёт патчи из patch/ рядом,
 # а запущенный из интернета — скачивает их из репозитория.
@@ -14,7 +14,7 @@ param(
     [string]$LocalRoot = ""  # папка репозитория (для install.bat); файл без BOM, читается как UTF-8
 )
 
-$RepoRaw = "https://raw.githubusercontent.com/demon3t/dawson_oaks_trailer_park_ru/main"
+$RepoRaw = "https://raw.githubusercontent.com/kageheaven/dawson_oaks_trailer_park_ru/main"
 $ScriptUrl = "$RepoRaw/install.ps1"
 
 function Invoke-DawsonRu {

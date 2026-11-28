@@ -14,7 +14,7 @@
 3. Вставьте эту команду и нажмите **Enter**:
 
    ```powershell
-   irm https://raw.githubusercontent.com/demon3t/dawson_oaks_trailer_park_ru/main/install.ps1 | iex
+   irm https://raw.githubusercontent.com/kageheaven/dawson_oaks_trailer_park_ru/main/install.ps1 | iex
    ```
 
 4. Дождитесь надписи «Готово!» и запустите игру.
@@ -26,7 +26,7 @@
 Так же откройте PowerShell и выполните:
 
 ```powershell
-irm https://raw.githubusercontent.com/demon3t/dawson_oaks_trailer_park_ru/main/uninstall.ps1 | iex
+irm https://raw.githubusercontent.com/kageheaven/dawson_oaks_trailer_park_ru/main/uninstall.ps1 | iex
 ```
 
 Игра вернётся к исходному состоянию.
@@ -43,7 +43,7 @@ irm https://raw.githubusercontent.com/demon3t/dawson_oaks_trailer_park_ru/main/u
   подставив свой путь:
 
   ```powershell
-  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/demon3t/dawson_oaks_trailer_park_ru/main/install.ps1))) -GameDir "D:\SteamLibrary\steamapps\common\Dawson Oaks Trailer Park"
+  & ([scriptblock]::Create((irm https://raw.githubusercontent.com/kageheaven/dawson_oaks_trailer_park_ru/main/install.ps1))) -GameDir "D:\SteamLibrary\steamapps\common\Dawson Oaks Trailer Park"
   ```
 
   Или скачайте ZIP и перетащите папку игры мышкой на `install.bat`.
